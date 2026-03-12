@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phiếu học tập - Cơ năng</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Inter:wght@300;400;600&display=swap');
+
+        :root {
+            --neon-blue: #00f3ff;
+            --neon-pink: #ff00ff;
+            --neon-purple: #9d00ff;
+            --bg-dark: #0a0a0f;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: #e0e0e0;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+        }
+
+        .font-orbitron { font-family: 'Orbitron', sans-serif; }
+
+        .neon-border-blue { border: 2px solid var(--neon-blue); box-shadow: 0 0 10px var(--neon-blue); }
+        .neon-border-pink { border: 2px solid var(--neon-pink); box-shadow: 0 0 10px var(--neon-pink); }
+        
+        .neon-text-blue { color: var(--neon-blue); text-shadow: 0 0 5px var(--neon-blue); }
+        .neon-text-pink { color: var(--neon-pink); text-shadow: 0 0 5px var(--neon-pink); }
+
+        .btn-neon {
+            background: transparent;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-neon:hover {
+            transform: scale(1.02);
+            box-shadow: 0 0 15px var(--neon-blue);
+            background: var(--neon-blue);
+            color: black;
+        }
+
+        .question-card {
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 24px;
+            transition: border 0.3s ease;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .correct-border { border: 2px solid #00ff88 !important; box-shadow: 0 0 15px #00ff88 !important; }
+        .wrong-border { border: 2px solid #ff4444 !important; box-shadow: 0 0 15px #ff4444 !important; }
+
+        input[type="text"] {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid #444;
+            color: white;
+            padding: 10px 14px;
+            border-radius: 8px;
+            outline: none;
+            width: 100%;
+            transition: all 0.2s;
+        }
+
+        input[type="text"]:focus { border-color: var(--neon-blue); background: rgba(255, 255, 255, 0.1); }
+
+        .glass-panel {
+            background: rgba(15, 15, 25, 0.85);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        /* Nút Đúng/Sai */
+        .ds-btn {
+            padding: 6px 16px;
+            border-radius: 6px;
+            font-size: 0.875rem;
+            font-weight: 600;
+            transition: all 0.2s;
+            border: 1px solid #444;
+            color: #888;
+        }
+        .ds-btn.active-true { background: #00ff88; color: black; border-color: #00ff88; box-shadow: 0 0 10px #00ff88; }
+        .ds-btn.active-false { background: #ff4444; color: white; border-color: #ff4444; box-shadow: 0 0 10px #ff4444; }
+
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #333; border-radius: 10px; }
+    </style>
+</head>
+<body class="p-4 md:p-8 flex items-center justify-center min-h-screen">
+
+    <div id="app" class="w-full max-w-6xl glass-panel rounded-3xl overflow-hidden shadow-2xl flex flex-col h-[90vh]">
+        
+        <!-- Header -->
+        <header class="p-6 border-b border-white/10 flex justify-between items-center shrink-0">
+            <div>
+                <h1 class="font-orbitron text-2xl neon-text-blue uppercase tracking-widest">Vật Lí 10</h1>
+                <p class="text-xs text-gray-400">Phiếu học tập: Cơ năng & Định luật bảo toàn cơ năng</p>
+            </div>
+            <div id="timerDisplay" class="font-orbitron text-xl text-pink-500 hidden">10:00</div>
+            <div id="userInfoDisplay" class="hidden text-right">
+                <p id="displayStudentName" class="font-bold text-blue-400"></p>
+                <p id="displayStudentClass" class="text-sm text-gray-400"></p>
+            </div>
+        </header>
+
+        <!-- Main Content Area -->
+        <main class="flex-grow overflow-y-auto p-6 md:p-10 custom-scrollbar">
+            
+            <!-- Screen 1: Welcome -->
+            <section id="screenWelcome" class="flex flex-col items-center justify-center h-full text-center space-y-8">
+                <div class="space-y-2">
+                    <h2 class="text-4xl font-orbitron font-bold">PHIẾU HỌC TẬP TƯƠNG TÁC</h2>
+                    <p class="text-gray-400">Thời gian làm bài: 10 phút | Thang điểm: 10</p>
+                </div>
+
+                <div class="w-full max-w-md space-y-4">
+                    <div class="flex flex-col text-left space-y-1">
+                        <label class="text-sm text-blue-300 ml-1">HỌ VÀ TÊN (bắt buộc)</label>
+                        <input type="text" id="inputName" placeholder="Nhập tên của bạn...">
+                    </div>
+                    <div class="flex flex-col text-left space-y-1">
+                        <label class="text-sm text-blue-300 ml-1">LỚP (bắt buộc)</label>
+                        <input type="text" id="inputClass" placeholder="Nhập lớp (VD: 10A1)...">
+                    </div>
+                    <button onclick="startQuiz()" class="btn-neon neon-border-blue px-8 py-3 rounded-full font-orbitron w-full mt-4 text-white uppercase tracking-wider">
+                        BẮT ĐẦU LÀM BÀI
+                    </button>
+                </div>
+                
+                <div class="text-sm text-gray-500 max-w-lg mt-8 text-left border-l-2 border-pink-500 pl-4">
+                    <p class="font-bold text-pink-400 uppercase mb-1">Hướng dẫn:</p>
+                    <ul class="space-y-1">
+                        <li>• Trắc nghiệm: Chọn đáp án đúng nhất.</li>
+                        <li>• Đúng/Sai: Nhấn trực tiếp vào nút để chọn.</li>
+                        <li>• Bài toán: Nhập chính xác giá trị số và đơn vị.</li>
+                    </ul>
+                </div>
+
+                <button onclick="toggleTeacherMode()" class="text-xs text-gray-600 hover:text-gray-400 mt-4 underline">Dành cho giáo viên</button>
+            </section>
+
+            <!-- Screen 2: Quiz -->
+            <section id="screenQuiz" class="hidden space-y-8">
+                <!-- Câu 1 -->
+                <div class="question-card" id="q1-box">
+                    <p class="text-lg font-semibold mb-4"><span class="neon-text-pink">Câu 1:</span> Công thức nào sau đây biểu diễn động năng của vật? (1đ)</p>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <label class="flex items-center space-x-3 p-4 rounded-xl bg-white/5 cursor-pointer hover:bg-white/10 transition-colors">
+                            <input type="radio" name="q1" value="A" class="w-4 h-4 accent-cyan-400"> <span>A. W = mgh</span>
+                        </label>
+                        <label class="flex items-center space-x-3 p-4 rounded-xl bg-white/5 cursor-pointer hover:bg-white/10 transition-colors">
+                            <input type="radio" name="q1" value="B" class="w-4 h-4 accent-cyan-400"> <span>B. W<sub>đ</sub> = 1/2 mv²</span>
+                        </label>
+                        <label class="flex items-center space-x-3 p-4 rounded-xl bg-white/5 cursor-pointer hover:bg-white/10 transition-colors">
+                            <input type="radio" name="q1" value="C" class="w-4 h-4 accent-cyan-400"> <span>C. W = mgh + 1/2 mv²</span>
+                        </label>
+                        <label class="flex items-center space-x-3 p-4 rounded-xl bg-white/5 cursor-pointer hover:bg-white/10 transition-colors">
+                            <input type="radio" name="q1" value="D" class="w-4 h-4 accent-cyan-400"> <span>D. W = mv</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Câu 2 -->
+                <div class="question-card" id="q2-box">
+                    <p class="text-lg font-semibold mb-4"><span class="neon-text-pink">Câu 2:</span> Một quả bóng được thả rơi từ độ cao xuống mặt đất (bỏ qua lực cản không khí). Khi bóng rơi xuống thì: (1đ)</p>
+                    <div class="flex flex-col gap-3">
+                        <label class="flex items-center space-x-3 p-4 rounded-xl bg-white/5 cursor-pointer hover:bg-white/10 transition-colors">
+                            <input type="radio" name="q2" value="A" class="w-4 h-4 accent-cyan-400"> <span>A. Động năng giảm, thế năng tăng</span>
+                        </label>
+                        <label class="flex items-center space-x-3 p-4 rounded-xl bg-white/5 cursor-pointer hover:bg-white/10 transition-colors">
+                            <input type="radio" name="q2" value="B" class="w-4 h-4 accent-cyan-400"> <span>B. Động năng tăng, thế năng giảm</span>
+                        </label>
+                        <label class="flex items-center space-x-3 p-4 rounded-xl bg-white/5 cursor-pointer hover:bg-white/10 transition-colors">
+                            <input type="radio" name="q2" value="C" class="w-4 h-4 accent-cyan-400"> <span>C. Động năng và thế năng đều tăng</span>
+                        </label>
+                        <label class="flex items-center space-x-3 p-4 rounded-xl bg-white/5 cursor-pointer hover:bg-white/10 transition-colors">
+                            <input type="radio" name="q2" value="D" class="w-4 h-4 accent-cyan-400"> <span>D. Động năng và thế năng không đổi</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Câu 3 -->
+                <div class="question-card" id="q3-box">
+                    <p class="text-lg font-semibold mb-4"><span class="neon-text-pink">Câu 3:</span> Một người trượt từ đỉnh xuống chân của một máng trượt trong công viên nước (bỏ qua ma sát). Trong quá trình trượt: (1đ)</p>
+                    <div class="flex flex-col gap-3">
+                        <label class="flex items-center space-x-3 p-4 rounded-xl bg-white/5 cursor-pointer hover:bg-white/10 transition-colors">
+                            <input type="radio" name="q3" value="A" class="w-4 h-4 accent-cyan-400"> <span>A. Thế năng chuyển hóa thành động năng</span>
+                        </label>
+                        <label class="flex items-center space-x-3 p-4 rounded-xl bg-white/5 cursor-pointer hover:bg-white/10 transition-colors">
+                            <input type="radio" name="q3" value="B" class="w-4 h-4 accent-cyan-400"> <span>B. Động năng chuyển hóa thành thế năng</span>
+                        </label>
+                        <label class="flex items-center space-x-3 p-4 rounded-xl bg-white/5 cursor-pointer hover:bg-white/10 transition-colors">
+                            <input type="radio" name="q3" value="C" class="w-4 h-4 accent-cyan-400"> <span>C. Cơ năng của người tăng dần</span>
+                        </label>
+                        <label class="flex items-center space-x-3 p-4 rounded-xl bg-white/5 cursor-pointer hover:bg-white/10 transition-colors">
+                            <input type="radio" name="q3" value="D" class="w-4 h-4 accent-cyan-400"> <span>D. Cơ năng của người giảm dần</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Câu 4 -->
+                <div class="question-card" id="q4-box">
+                    <p class="text-lg font-semibold mb-4"><span class="neon-text-pink">Câu 4:</span> Một viên đá được ném thẳng đứng lên cao. Tại điểm cao nhất của quỹ đạo: (1đ)</p>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <label class="flex items-center space-x-3 p-4 rounded-xl bg-white/5 cursor-pointer hover:bg-white/10 transition-colors">
+                            <input type="radio" name="q4" value="A" class="w-4 h-4 accent-cyan-400"> <span>A. Động năng cực đại</span>
+                        </label>
+                        <label class="flex items-center space-x-3 p-4 rounded-xl bg-white/5 cursor-pointer hover:bg-white/10 transition-colors">
+                            <input type="radio" name="q4" value="B" class="w-4 h-4 accent-cyan-400"> <span>B. Thế năng cực tiểu</span>
+                        </label>
+                        <label class="flex items-center space-x-3 p-4 rounded-xl bg-white/5 cursor-pointer hover:bg-white/10 transition-colors">
+                            <input type="radio" name="q4" value="C" class="w-4 h-4 accent-cyan-400"> <span>C. Vận tốc bằng 0</span>
+                        </label>
+                        <label class="flex items-center space-x-3 p-4 rounded-xl bg-white/5 cursor-pointer hover:bg-white/10 transition-colors">
+                            <input type="radio" name="q4" value="D" class="w-4 h-4 accent-cyan-400"> <span>D. Cơ năng bằng 0</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Câu 5 -->
+                <div class="question-card" id="q5-box">
+                    <p class="text-lg font-semibold mb-4"><span class="neon-text-pink">Câu 5:</span> Trong trường hợp nào sau đây cơ năng của vật được bảo toàn? (1đ)</p>
+                    <div class="flex flex-col gap-3">
+                        <label class="flex items-center space-x-3 p-4 rounded-xl bg-white/5 cursor-pointer hover:bg-white/10 transition-colors">
+                            <input type="radio" name="q5" value="A" class="w-4 h-4 accent-cyan-400"> <span>A. Vật rơi tự do trong không khí có lực cản</span>
+                        </label>
+                        <label class="flex items-center space-x-3 p-4 rounded-xl bg-white/5 cursor-pointer hover:bg-white/10 transition-colors">
+                            <input type="radio" name="q5" value="B" class="w-4 h-4 accent-cyan-400"> <span>B. Vật chuyển động trong trọng trường chỉ chịu tác dụng của trọng lực</span>
+                        </label>
+                        <label class="flex items-center space-x-3 p-4 rounded-xl bg-white/5 cursor-pointer hover:bg-white/10 transition-colors">
+                            <input type="radio" name="q5" value="C" class="w-4 h-4 accent-cyan-400"> <span>C. Vật trượt trên mặt phẳng có ma sát</span>
+                        </label>
+                        <label class="flex items-center space-x-3 p-4 rounded-xl bg-white/5 cursor-pointer hover:bg-white/10 transition-colors">
+                            <input type="radio" name="q5" value="D" class="w-4 h-4 accent-cyan-400"> <span>D. Vật chuyển động trong nước</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Câu 6 -->
+                <div class="question-card" id="q6-box">
+                    <p class="text-lg font-semibold mb-4"><span class="neon-text-pink">Câu 6:</span> Xác định Đúng / Sai cho từng phát biểu về con lắc đồng hồ: (2đ)</p>
+                    <div class="space-y-4">
+                        <div class="flex flex-col md:flex-row md:items-center justify-between p-3 border-b border-white/5 gap-3">
+                            <span class="text-sm italic">a. Khi con lắc đi từ vị trí biên về vị trí thấp nhất thì thế năng giảm và động năng tăng.</span>
+                            <div class="flex space-x-2 shrink-0">
+                                <button onclick="setDS('q6a', 'T')" id="btn-q6a-T" class="ds-btn">Đúng</button>
+                                <button onclick="setDS('q6a', 'F')" id="btn-q6a-F" class="ds-btn">Sai</button>
+                            </div>
+                        </div>
+                        <div class="flex flex-col md:flex-row md:items-center justify-between p-3 border-b border-white/5 gap-3">
+                            <span class="text-sm italic">b. Tại vị trí thấp nhất của con lắc thì động năng của vật lớn nhất.</span>
+                            <div class="flex space-x-2 shrink-0">
+                                <button onclick="setDS('q6b', 'T')" id="btn-q6b-T" class="ds-btn">Đúng</button>
+                                <button onclick="setDS('q6b', 'F')" id="btn-q6b-F" class="ds-btn">Sai</button>
+                            </div>
+                        </div>
+                        <div class="flex flex-col md:flex-row md:items-center justify-between p-3 border-b border-white/5 gap-3">
+                            <span class="text-sm italic">c. Khi con lắc đi từ vị trí thấp nhất lên vị trí biên thì động năng tăng dần.</span>
+                            <div class="flex space-x-2 shrink-0">
+                                <button onclick="setDS('q6c', 'T')" id="btn-q6c-T" class="ds-btn">Đúng</button>
+                                <button onclick="setDS('q6c', 'F')" id="btn-q6c-F" class="ds-btn">Sai</button>
+                            </div>
+                        </div>
+                        <div class="flex flex-col md:flex-row md:items-center justify-between p-3 border-b border-white/5 gap-3">
+                            <span class="text-sm italic">d. Trong dao động lí tưởng (bỏ qua ma sát), cơ năng của con lắc được bảo toàn.</span>
+                            <div class="flex space-x-2 shrink-0">
+                                <button onclick="setDS('q6d', 'T')" id="btn-q6d-T" class="ds-btn">Đúng</button>
+                                <button onclick="setDS('q6d', 'F')" id="btn-q6d-F" class="ds-btn">Sai</button>
+                            </div>
+                        </div>
+                        <div class="flex flex-col md:flex-row md:items-center justify-between p-3 gap-3">
+                            <span class="text-sm italic">e. Tại vị trí biên, động năng của con lắc đạt giá trị lớn nhất.</span>
+                            <div class="flex space-x-2 shrink-0">
+                                <button onclick="setDS('q6e', 'T')" id="btn-q6e-T" class="ds-btn">Đúng</button>
+                                <button onclick="setDS('q6e', 'F')" id="btn-q6e-F" class="ds-btn">Sai</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Câu 7 -->
+                <div class="question-card" id="q7-box">
+                    <p class="text-lg font-semibold mb-2"><span class="neon-text-pink">Câu 7:</span> Bài toán vận dụng (3đ)</p>
+                    <p class="text-sm text-gray-400 mb-4 italic leading-relaxed">Một vật có khối lượng m = 0,5 kg được ném thẳng đứng lên trên từ độ cao h₀ = 5 m so với mặt đất với vận tốc ban đầu v₀ = 10 m/s. Cho g = 10 m/s². Chọn mốc thế năng tại mặt đất.</p>
+                    <div class="space-y-5">
+                        <div class="flex flex-col space-y-2">
+                            <label class="text-sm font-medium text-blue-300">a) Cơ năng của vật tại vị trí ném:</label>
+                            <input type="text" id="q7a">
+                        </div>
+                        <div class="flex flex-col space-y-2">
+                            <label class="text-sm font-medium text-blue-300">b) Độ cao cực đại của vật so với mặt đất:</label>
+                            <input type="text" id="q7b">
+                        </div>
+                        <div class="flex flex-col space-y-2">
+                            <label class="text-sm font-medium text-blue-300">c) Vận tốc của vật khi chạm đất:</label>
+                            <input type="text" id="q7c">
+                        </div>
+                    </div>
+                </div>
+
+                <button onclick="submitQuiz()" class="btn-neon neon-border-pink px-8 py-5 rounded-2xl font-orbitron w-full text-white text-xl uppercase tracking-widest shadow-lg">
+                    NỘP BÀI LÀM
+                </button>
+            </section>
+
+            <!-- Screen 3: Result -->
+            <section id="screenResult" class="hidden text-center space-y-10 py-10">
+                <div class="inline-block p-12 rounded-full border-4 border-dashed border-pink-500 animate-pulse bg-pink-500/5">
+                    <h3 class="text-7xl font-orbitron text-white" id="totalScore">0.0</h3>
+                    <p class="text-xs uppercase tracking-[0.3em] mt-3 text-pink-400 font-bold">TỔNG ĐIỂM / 10</p>
+                </div>
+
+                <div class="space-y-3">
+                    <h4 id="resultMessage" class="text-3xl font-orbitron">NHẬN XÉT</h4>
+                    <p id="resultDetails" class="text-gray-400 text-lg"></p>
+                </div>
+
+                <div class="flex flex-wrap justify-center gap-6">
+                    <button onclick="reviewWork()" class="btn-neon neon-border-blue px-10 py-3 rounded-full font-bold">XEM LẠI BÀI</button>
+                    <button onclick="location.reload()" class="btn-neon neon-border-purple px-10 py-3 rounded-full font-bold">LÀM LẠI PHIẾU</button>
+                </div>
+            </section>
+
+            <!-- Screen 4: Teacher Dashboard -->
+            <section id="screenTeacher" class="hidden space-y-8">
+                <div class="flex justify-between items-center">
+                    <h2 class="text-2xl font-orbitron neon-text-blue uppercase tracking-wider">QUẢN LÝ GIÁO VIÊN</h2>
+                    <button onclick="showWelcome()" class="text-sm text-gray-500 hover:text-white underline">Quay lại trang chính</button>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="bg-white/5 p-6 rounded-2xl text-center border border-white/10">
+                        <p class="text-gray-400 text-xs uppercase mb-2">Điểm trung bình lớp</p>
+                        <p id="classAvg" class="text-3xl font-orbitron text-blue-400">0.0</p>
+                    </div>
+                    <div class="bg-white/5 p-6 rounded-2xl text-center border border-white/10">
+                        <p class="text-gray-400 text-xs uppercase mb-2">Học sinh đạt ≥ 8đ</p>
+                        <p id="classExcellence" class="text-3xl font-orbitron text-green-400">0</p>
+                    </div>
+                    <div class="bg-white/5 p-6 rounded-2xl text-center border border-white/10">
+                        <p class="text-gray-400 text-xs uppercase mb-2">Học sinh đạt < 5đ</p>
+                        <p id="classFail" class="text-3xl font-orbitron text-red-400">0</p>
+                    </div>
+                </div>
+
+                <div class="question-card">
+                    <h3 class="font-orbitron font-bold mb-6 text-pink-400 uppercase">Bảng xếp hạng lớp</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left">
+                            <thead>
+                                <tr class="border-b border-white/10 text-xs uppercase text-gray-400 tracking-wider">
+                                    <th class="pb-4 px-2">Họ tên</th>
+                                    <th class="pb-4 px-2 text-center">Lớp</th>
+                                    <th class="pb-4 px-2 text-center">Điểm</th>
+                                    <th class="pb-4 px-2 text-right">Thời gian hoàn thành</th>
+                                </tr>
+                            </thead>
+                            <tbody id="leaderboardBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="question-card">
+                    <h3 class="font-orbitron font-bold mb-6 text-blue-400 uppercase">Thống kê tỉ lệ đúng từng câu (%)</h3>
+                    <div class="h-64">
+                        <canvas id="statsChart"></canvas>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <script>
+        let studentData = {
+            name: '',
+            class: '',
+            startTime: null,
+            endTime: null,
+            score: 0,
+            correctCount: 0,
+            answers: { q6: {} },
+            results: {}
+        };
+
+        const KEY_STORAGE = 'PHYSICS_QUIZ_DATA_V2';
+        const teacherData = JSON.parse(localStorage.getItem(KEY_STORAGE)) || [];
+
+        let timerInterval;
+        let timeLeft = 600;
+
+        function setDS(id, val) {
+            // Unset previous
+            document.getElementById(`btn-${id}-T`).classList.remove('active-true');
+            document.getElementById(`btn-${id}-F`).classList.remove('active-false');
+            
+            // Set new
+            if (val === 'T') {
+                document.getElementById(`btn-${id}-T`).classList.add('active-true');
+                studentData.answers.q6[id.replace('q6', '')] = 'T';
+            } else {
+                document.getElementById(`btn-${id}-F`).classList.add('active-false');
+                studentData.answers.q6[id.replace('q6', '')] = 'F';
+            }
+        }
+
+        function showWelcome() { hideAll(); document.getElementById('screenWelcome').classList.remove('hidden'); }
+        function hideAll() {
+            ['screenWelcome', 'screenQuiz', 'screenResult', 'screenTeacher'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+        }
+
+        function startTimer() {
+            document.getElementById('timerDisplay').classList.remove('hidden');
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                const m = Math.floor(timeLeft / 60);
+                const s = timeLeft % 60;
+                document.getElementById('timerDisplay').innerText = `${m}:${s < 10 ? '0' : ''}${s}`;
+                if (timeLeft <= 0) { clearInterval(timerInterval); submitQuiz(); }
+            }, 1000);
+        }
+
+        function startQuiz() {
+            const name = document.getElementById('inputName').value.trim();
+            const sClass = document.getElementById('inputClass').value.trim();
+            if (!name || !sClass) { showToast("Vui lòng nhập đầy đủ Họ tên và Lớp!"); return; }
+
+            studentData.name = name;
+            studentData.class = sClass;
+            studentData.startTime = new Date();
+
+            document.getElementById('displayStudentName').innerText = name;
+            document.getElementById('displayStudentClass').innerText = sClass;
+            document.getElementById('userInfoDisplay').classList.remove('hidden');
+
+            hideAll();
+            document.getElementById('screenQuiz').classList.remove('hidden');
+            startTimer();
+        }
+
+        function submitQuiz() {
+            clearInterval(timerInterval);
+            studentData.endTime = new Date();
+            
+            studentData.answers.q1 = document.querySelector('input[name="q1"]:checked')?.value || null;
+            studentData.answers.q2 = document.querySelector('input[name="q2"]:checked')?.value || null;
+            studentData.answers.q3 = document.querySelector('input[name="q3"]:checked')?.value || null;
+            studentData.answers.q4 = document.querySelector('input[name="q4"]:checked')?.value || null;
+            studentData.answers.q5 = document.querySelector('input[name="q5"]:checked')?.value || null;
+            studentData.answers.q7 = {
+                a: document.getElementById('q7a').value.trim(),
+                b: document.getElementById('q7b').value.trim(),
+                c: document.getElementById('q7c').value.trim()
+            };
+
+            calculateScore();
+            saveResult();
+            showResult();
+        }
+
+        function calculateScore() {
+            let score = 0;
+            let perfectQuestions = 0;
+            const res = studentData.results = {};
+
+            if (studentData.answers.q1 === 'B') { score += 1; res.q1 = true; perfectQuestions++; } else res.q1 = false;
+            if (studentData.answers.q2 === 'B') { score += 1; res.q2 = true; perfectQuestions++; } else res.q2 = false;
+            if (studentData.answers.q3 === 'A') { score += 1; res.q3 = true; perfectQuestions++; } else res.q3 = false;
+            if (studentData.answers.q4 === 'C') { score += 1; res.q4 = true; perfectQuestions++; } else res.q4 = false;
+            if (studentData.answers.q5 === 'B') { score += 1; res.q5 = true; perfectQuestions++; } else res.q5 = false;
+
+            const q6A = studentData.answers.q6;
+            if (q6A.a === 'T' && q6A.b === 'T' && q6A.c === 'F' && q6A.d === 'T' && q6A.e === 'F') {
+                score += 2; res.q6 = true; perfectQuestions++;
+            } else res.q6 = false;
+
+            const q7A = studentData.answers.q7;
+            const norm = (s) => s.toLowerCase().replace(/\s+/g, '');
+            const c7a = norm(q7A.a).includes('50') && norm(q7A.a).includes('j');
+            const c7b = norm(q7A.b).includes('10') && norm(q7A.b).includes('m') && !norm(q7A.b).includes('m/s');
+            const c7c = (norm(q7A.c).includes('14,1') || norm(q7A.c).includes('14.1')) && norm(q7A.c).includes('m/s');
+
+            if (c7a && c7b && c7c) {
+                score += 3; res.q7 = true; perfectQuestions++;
+            } else res.q7 = false;
+
+            studentData.score = score;
+            studentData.correctCount = perfectQuestions;
+        }
+
+        function showResult() {
+            hideAll();
+            document.getElementById('screenResult').classList.remove('hidden');
+            document.getElementById('timerDisplay').classList.add('hidden');
+            document.getElementById('totalScore').innerText = studentData.score.toFixed(1);
+            
+            let msg = ""; let cls = "";
+            const r = studentData.score / 10;
+            if (r >= 0.9) { msg = "XUẤT SẮC!"; cls = "neon-text-blue"; }
+            else if (r >= 0.7) { msg = "TỐT!"; cls = "text-green-400"; }
+            else if (r >= 0.5) { msg = "CẦN LUYỆN THÊM"; cls = "text-yellow-400"; }
+            else { msg = "XEM LẠI BÀI NHÉ"; cls = "text-red-400"; }
+
+            const diff = Math.floor((studentData.endTime - studentData.startTime) / 1000);
+            document.getElementById('resultMessage').innerText = msg;
+            document.getElementById('resultMessage').className = `text-3xl font-orbitron ${cls}`;
+            document.getElementById('resultDetails').innerText = `${studentData.name} - Lớp ${studentData.class} | Đúng hoàn toàn ${studentData.correctCount}/7 câu | Thời gian: ${Math.floor(diff/60)}p ${diff%60}s`;
+        }
+
+        function reviewWork() {
+            hideAll();
+            document.getElementById('screenQuiz').classList.remove('hidden');
+            document.querySelectorAll('input, button.ds-btn').forEach(el => el.disabled = true);
+            document.querySelector('button[onclick="submitQuiz()"]').style.display = 'none';
+
+            for (let i = 1; i <= 7; i++) {
+                const box = document.getElementById(`q${i}-box`);
+                box.classList.add(studentData.results[`q${i}`] ? 'correct-border' : 'wrong-border');
+            }
+        }
+
+        function saveResult() {
+            teacherData.push({
+                name: studentData.name, class: studentData.class, score: studentData.score,
+                timeUsed: Math.floor((studentData.endTime - studentData.startTime) / 1000),
+                results: studentData.results
+            });
+            localStorage.setItem(KEY_STORAGE, JSON.stringify(teacherData));
+        }
+
+        function toggleTeacherMode() {
+            hideAll();
+            document.getElementById('screenTeacher').classList.remove('hidden');
+            renderTeacherDashboard();
+        }
+
+        function renderTeacherDashboard() {
+            const body = document.getElementById('leaderboardBody');
+            body.innerHTML = '';
+            const sorted = [...teacherData].sort((a, b) => b.score - a.score);
+
+            let total = 0, excel = 0, fail = 0;
+            let stats = [0,0,0,0,0,0,0];
+
+            sorted.forEach(e => {
+                body.innerHTML += `
+                    <tr class="border-b border-white/5 hover:bg-white/5 transition-colors">
+                        <td class="py-4 px-2 font-medium">${e.name}</td>
+                        <td class="py-4 px-2 text-center text-gray-400 text-sm">${e.class}</td>
+                        <td class="py-4 px-2 text-center font-orbitron text-blue-400">${e.score.toFixed(1)}</td>
+                        <td class="py-4 px-2 text-right text-xs text-gray-500">${Math.floor(e.timeUsed/60)}p ${e.timeUsed%60}s</td>
+                    </tr>
+                `;
+                total += e.score;
+                if (e.score >= 8) excel++;
+                if (e.score < 5) fail++;
+                for (let i=1; i<=7; i++) if (e.results[`q${i}`]) stats[i-1]++;
+            });
+
+            const n = teacherData.length || 1;
+            document.getElementById('classAvg').innerText = (total / n).toFixed(1);
+            document.getElementById('classExcellence').innerText = excel;
+            document.getElementById('classFail').innerText = fail;
+
+            const ctx = document.getElementById('statsChart').getContext('2d');
+            if (window.myChart) window.myChart.destroy();
+            window.myChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7'],
+                    datasets: [{
+                        label: 'Tỉ lệ (%)', data: stats.map(s => (s/n)*100),
+                        backgroundColor: '#00f3ff', borderRadius: 5
+                    }]
+                },
+                options: {
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: { 
+                        y: { beginAtZero: true, max: 100, ticks: { color: '#666' }, grid: { color: '#222' } },
+                        x: { ticks: { color: '#666' }, grid: { display: false } }
+                    }
+                }
+            });
+        }
+
+        function showToast(m) {
+            const t = document.createElement('div');
+            t.className = "fixed top-10 left-1/2 -translate-x-1/2 bg-red-600 text-white px-8 py-3 rounded-full shadow-2xl z-50 font-bold animate-bounce";
+            t.innerText = m;
+            document.body.appendChild(t);
+            setTimeout(() => t.remove(), 3000);
+        }
+
+        window.onload = showWelcome;
+    </script>
+</body>
+</html>
